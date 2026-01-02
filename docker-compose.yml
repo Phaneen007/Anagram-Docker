@@ -1,0 +1,51 @@
+services:
+  anagram-game:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anagram-game
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Server Configuration
+      - PORT=3000
+      - NODE_ENV=production
+      
+      # Database Configuration
+      - DATABASE_PATH=/app/data/anagram_game.db
+      
+      # LLM Configuration
+      - LLM_API_URL=${LLM_API_URL:-https://openrouter.ai/api/v1/chat/completions}
+      - LLM_MODEL=${LLM_MODEL:-google/gemini-2.0-flash-exp}
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.5}
+      - LLM_MAX_TOKENS=${LLM_MAX_TOKENS:-100}
+      
+      # Game Configuration
+      - NUM_RELATED_WORDS=${NUM_RELATED_WORDS:-3}
+      - NUM_RANDOM_WORDS=${NUM_RANDOM_WORDS:-2}
+      - TOTAL_WORDS=${TOTAL_WORDS:-5}
+      - MIN_WORD_LENGTH=${MIN_WORD_LENGTH:-6}
+      - MAX_WORD_LENGTH=${MAX_WORD_LENGTH:-8}
+      - GAME_TIME_SECONDS=${GAME_TIME_SECONDS:-90}
+      - HINT_PENALTY=${HINT_PENALTY:-0.5}
+      
+      # CORS Configuration
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+    
+    volumes:
+      # Persist database
+      - anagram-data:/app/data
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  anagram-data:
+    driver: local
